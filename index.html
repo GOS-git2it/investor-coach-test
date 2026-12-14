@@ -257,8 +257,20 @@ header.top{position:relative}
         <p id="hnext2" class="hnext"></p>
         <p class="copen">Tap to open your course ›</p>
       </div>
+      <div class="course" id="course3" role="button" tabindex="0" aria-label="Open Dev Basics and Tech Terms course" hidden>
+        <div class="ctop"><span class="cemoji" aria-hidden="true">💻</span><div><div class="ctitle">Dev Basics and Tech Terms</div><div class="csub">Tech past to future &middot; 7 lessons</div></div></div>
+        <div id="hprog3" class="hprog" aria-label="Lessons passed"></div>
+        <p id="hnext3" class="hnext"></p>
+        <p class="copen">Tap to open your course ›</p>
+      </div>
+      <div class="course" id="course4" role="button" tabindex="0" aria-label="Open 2027 to Know Ops course" hidden>
+        <div class="ctop"><span class="cemoji" aria-hidden="true">🧭</span><div><div class="ctitle">2027 to Know Ops</div><div class="csub">Run the business &middot; 8 lessons</div></div></div>
+        <div id="hprog4" class="hprog" aria-label="Lessons passed"></div>
+        <p id="hnext4" class="hnext"></p>
+        <p class="copen">Tap to open your course ›</p>
+      </div>
       <div class="cnew" aria-label="More courses coming">➕ New course <span>coming soon</span></div>
-      <p class="note" style="opacity:.8;margin:0;text-align:center">Page v95-test &middot; Pull down on this screen to refresh</p>
+      <p class="note" style="opacity:.8;margin:0;text-align:center">Page v96-test &middot; Pull down on this screen to refresh</p>
     </section>
     <section id="cmenu" aria-label="Course menu">
       <button id="cBack" type="button" class="ghost">‹ All courses</button>
@@ -314,6 +326,17 @@ header.top{position:relative}
   var INV_API='https://hook.us2.make.com/7nbsykowzlrvt764uvssujtw5hgbyuhg';
   var AUDIO_BASE='https://lmg-private-audio.gosforms.workers.dev';
   var INV_LESSONS=[['Why Investors Invest'],['How a Song Earns, and How Slowly'],['Three Ways to Take Money'],['The Waterfall'],['Staying Legal'],['More Than One Investor'],['Real Projects'],['Going International']];
+  var DEV_API='https://hook.us2.make.com/scsty8ucwrmbfb8jl134a1qp25agiul0';
+  var OPS_API='https://hook.us2.make.com/wx1rtbuwlry3au8ax03xzqn2kzcevc52';
+  var DEV_LESSONS=[['How computers and the internet began'],['How the web works today'],['Data and databases, past to now'],['Security basics'],['Shipping to screens (code, mobile, releases)'],['AI and agents'],["What's next"]];
+  var OPS_LESSONS=[['Build your operating system'],["Direct AI, don't do the build"],['Run many AI chats without losing work'],['Only the live output counts'],['Price and package offers'],['Automate one flow end to end'],['Money and account hygiene'],['Ship a thin version on a date']];
+  /* private courses: each card shows only for a code its own backend accepts */
+  var XC={
+    inv:{api:INV_API,lessons:INV_LESSONS,flag:'flinv',card:'course2',hp:'hprog2',hn:'hnext2',emoji:'🎙️',title:'Working With Investors',sub:'LMG Managing Director &middot; 8 lessons',pill:'Investor Course',coach:'Investor Coach',audio:'/lesson'},
+    dev:{api:DEV_API,lessons:DEV_LESSONS,flag:'fldev',card:'course3',hp:'hprog3',hn:'hnext3',emoji:'💻',title:'Dev Basics and Tech Terms',sub:'Tech past to future &middot; 7 lessons',pill:'Dev Basics',coach:'Dev Basics Coach',audio:'/dev/lesson'},
+    ops:{api:OPS_API,lessons:OPS_LESSONS,flag:'flops',card:'course4',hp:'hprog4',hn:'hnext4',emoji:'🧭',title:'2027 to Know Ops',sub:'Run the business &middot; 8 lessons',pill:'Know Ops',coach:'Know Ops Coach',audio:'/ops/lesson'}
+  };
+  var XK=Object.keys(XC);
   var FL_LESSONS=[
     ['Cancellation, Nonrenewal, Claims','1JTfRm68-5elAHZSAsOARHV4KK-kpqFj3'],
     ['Property Rules','1M6KSyLmwFILto-V3o1LQaTfv99OeC5Tx'],
@@ -335,10 +358,11 @@ header.top{position:relative}
   function get(k){var v=sget(k);return v===null?(mem[k]||null):v}
   function set(k,v){mem[k]=v;sset(k,v)}
   /* ---- course context: Florida (everyone) or Investors (owner code only) ---- */
-  var COURSE=(get('flcourse')==='inv'&&get('flinv')==='1')?'inv':'fl';
-  var INV=COURSE==='inv';
-  var API=INV?INV_API:FL_API, LESSONS=INV?INV_LESSONS:FL_LESSONS, N=INV?8:12, PFX=INV?'inv':'fl', AKEY=get('flakey')||'';
-  var HP=INV?'hprog2':'hprog', HN=INV?'hnext2':'hnext';
+  var COURSE=get('flcourse');if(!XC[COURSE]||get(XC[COURSE].flag)!=='1')COURSE='fl';
+  var X=XC[COURSE]||null, INV=!!X;
+  var API=INV?X.api:FL_API, LESSONS=INV?X.lessons:FL_LESSONS, N=INV?X.lessons.length:12, PFX=INV?COURSE:'fl', AKEY=get('flakey')||'';
+  var HP=INV?X.hp:'hprog', HN=INV?X.hn:'hnext';
+  function clearX(){XK.forEach(function(k){set(XC[k].flag,'');set('flchk_'+k,'')})}
 
   var code=get('flcode')||'', unlocked=1, selected=0, msgs=[], busy=false, confirmFinish=false, lastLine='';
   /* Study day rolls over at 3 AM local time, so late-night study stays on one day. */
@@ -375,9 +399,12 @@ header.top{position:relative}
       var u=parseUnlockedFL(r.text); if(u===null){showGate('Could not connect. Check your internet and try again.');return}
       code=c;set('flcode',c);var sn=Number(get('flsignins')||'0')+1;set('flsignins',String(sn));
       /* owner check: only a code the investor backend accepts gets the Investors card */
-      post({code:c,action:'state'},INV_API).then(function(ri){
-        if(ri.status===200&&/unlocked=\d+/.test(ri.text)&&/akey=[0-9a-f]+/.test(ri.text)){set('flinv','1')}else{set('flinv','');set('flakey','')}
-      }).catch(function(){set('flinv','')}).then(function(){
+      Promise.all(XK.map(function(k){var x=XC[k];
+        return post({code:c,action:'state'},x.api).then(function(ri){
+          if(ri.status===200&&/unlocked=\d+/.test(ri.text)&&/akey=[0-9a-f]+/.test(ri.text)){set(x.flag,'1')}else{set(x.flag,'')}
+          set('flchk_'+k,'1');
+        }).catch(function(){set(x.flag,'')});
+      })).then(function(){if(XK.every(function(k){return get(XC[k].flag)!=='1'}))set('flakey','')}).then(function(){
         set('flcourse','fl');set('flfirst','1');
         if(sget('flcode')===c){location.reload()}
         else{COURSE='fl';INV=false;API=FL_API;LESSONS=FL_LESSONS;N=12;PFX='fl';unlocked=u;openApp()}
@@ -403,7 +430,7 @@ header.top{position:relative}
   }
   /* ---- home screen ---- */
   function passedCount(){var n=0;for(var i=1;i<=N;i++){if(get(PFX+'pass_'+i)==='1'||i<unlocked)n++}return n}
-  function cheerInv(){var n=passedCount(),left=8-n;if(n===0)return '';if(n>=8)return 'All 8 lessons passed. You finished the course.';if(n===4)return 'Halfway there. 4 lessons passed, 4 to go.';return n+' of 8 passed. '+(left===1?'One lesson left.':left+' lessons to go.')}
+  function cheerInv(){var n=passedCount(),left=N-n;if(n===0)return '';if(n>=N)return 'All '+N+' lessons passed. You finished the course.';if(n*2===N)return 'Halfway there. '+n+' lessons passed, '+left+' to go.';return n+' of '+N+' passed. '+(left===1?'One lesson left.':left+' lessons to go.')}
   function cheer(){
     if(INV)return cheerInv();
     var n=passedCount(),left=12-n,dd=dayGet(),pct=dd.a?Math.round(100*dd.c/dd.a):0,k=Math.floor(Date.now()/86400000)%2,base;
@@ -426,7 +453,7 @@ header.top{position:relative}
     h.appendChild(d);h.appendChild(t);
   }
   var hmT=0;
-  function setNextTitle(){document.title=(INV?'Investor Course':'FL Exam Coach')+' - Next: Lesson '+unlocked+': '+LESSONS[unlocked-1][0]}
+  function setNextTitle(){document.title=(INV?X.pill:'FL Exam Coach')+' - Next: Lesson '+unlocked+': '+LESSONS[unlocked-1][0]}
   function showHome(msg){
     try{$('frame').pause()}catch(e){}
     $('app').classList.add('home');$('app').classList.remove('cmenu');setTitle(false);$('homeBtn').hidden=true;side=[];sideOpen=false;syncSide(false);
@@ -439,18 +466,20 @@ header.top{position:relative}
     setNextTitle();drawProg();showMins();
   }
   document.addEventListener('visibilitychange',function(){if(!document.hidden)checkStale()});
-  function setTitle(fl){$('appPill').hidden=!fl;$('appPill').textContent=INV?'Investor Course':'FL Exam 0220';$('appTitle').textContent=fl?(INV?'Your Investor Coach':'Your FL Exam Coach'):'Your Exam Coach'}
+  function setTitle(fl){$('appPill').hidden=!fl;$('appPill').textContent=INV?X.pill:'FL Exam 0220';$('appTitle').textContent=fl?(INV?'Your '+X.coach:'Your FL Exam Coach'):'Your Exam Coach'}
   function leaveHome(){setTitle(true);checkStale();$('app').classList.remove('home');$('app').classList.remove('cmenu');$('homeBtn').hidden=false}
   function openCourse(){setTitle(true);$('app').classList.add('cmenu')}
   function pickCourse(c){
-    if((c==='inv')===INV){openCourse();return}
-    if(c==='inv'&&get('flinv')!=='1')return;
+    if(c===COURSE){openCourse();return}
+    if(c!=='fl'&&(!XC[c]||get(XC[c].flag)!=='1'))return;
     set('flcourse',c);set('flgoto','menu');location.reload();
   }
   $('course1').addEventListener('click',function(){pickCourse('fl')});
   $('course1').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();pickCourse('fl')}});
-  $('course2').addEventListener('click',function(){pickCourse('inv')});
-  $('course2').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();pickCourse('inv')}});
+  XK.forEach(function(k){var el=$(XC[k].card);
+    el.addEventListener('click',function(){pickCourse(k)});
+    el.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();pickCourse(k)}});
+  });
   $('cBack').addEventListener('click',function(){setTitle(false);$('app').classList.remove('cmenu')});
   (function(){var m=$('msg');
     m.addEventListener('focus',function(){document.body.classList.add('typing')});
@@ -514,7 +543,7 @@ header.top{position:relative}
     if(!('mediaSession' in navigator)||typeof MediaMetadata==='undefined')return;
     try{
       var a=$('frame');
-      navigator.mediaSession.metadata=new MediaMetadata({title:'Lesson '+n+': '+LESSONS[n-1][0],artist:(INV?'Investor Coach':'FL Exam Coach'),album:(INV?'Working With Investors':'Florida General Lines 0220'),artwork:[96,128,192,256,384,512].map(function(z){return {src:new URL('audio/cover-wave.png',location.href).href,sizes:z+'x'+z,type:'image/png'}})});
+      navigator.mediaSession.metadata=new MediaMetadata({title:'Lesson '+n+': '+LESSONS[n-1][0],artist:(INV?X.coach:'FL Exam Coach'),album:(INV?X.title:'Florida General Lines 0220'),artwork:[96,128,192,256,384,512].map(function(z){return {src:new URL('audio/cover-wave.png',location.href).href,sizes:z+'x'+z,type:'image/png'}})});
       navigator.mediaSession.playbackState=a.paused?'paused':'playing';
       document.title='Lesson '+n+': '+LESSONS[n-1][0];
       navigator.mediaSession.setActionHandler('play',function(){a.play()});
@@ -529,7 +558,7 @@ header.top{position:relative}
   function openPlayer(n,quiet){
     selected=n;confirmFinish=false;
     $('ptitle').textContent='Lesson '+n+': '+LESSONS[n-1][0];
-    $('frame').src=INV?(AUDIO_BASE+'/lesson'+n+'.m4a?k='+AKEY):('audio/lesson'+n+'.m4a?v=94');
+    $('frame').src=INV?(AUDIO_BASE+X.audio+n+'.m4a?k='+AKEY):('audio/lesson'+n+'.m4a?v=94');
     $('player').hidden=false;
     setLockScreen(n);
     var f=$('finish');f.hidden=(n!==unlocked);f.textContent='I finished listening';
@@ -552,7 +581,7 @@ header.top{position:relative}
       var u=parseUnlocked(r.text);b.disabled=false;
       if(u===null){banner('Could not save. Check your internet and tap again.',false);return}
       set(PFX+'pass_'+n,'');if(n>=N)set(PFX+'pass_all','1');unlocked=u;selected=0;setNextTitle();setStage('start');b.hidden=true;renderLessons();
-      banner(n>=N?(INV?'All 8 lessons passed. You finished the course. Great work.':'All 12 lessons passed. Great work. The Practice exam is open. Tap Home, then your course.'):'Lesson '+n+' complete. Lesson '+u+' is open. Tap Start. Then open the Lessons tab.',true,null,true);
+      banner(n>=N?(INV?'All '+N+' lessons passed. You finished the course. Great work.':'All 12 lessons passed. Great work. The Practice exam is open. Tap Home, then your course.'):'Lesson '+n+' complete. Lesson '+u+' is open. Tap Start. Then open the Lessons tab.',true,null,true);
       $('newDot').hidden=false;showTab('tutor');
     }).catch(function(){b.disabled=false;banner('Could not save. Check your internet and tap again.',false)});
   });
@@ -664,7 +693,7 @@ header.top{position:relative}
     if(stage!=='quiz')return '';
     if(ex.on)return examNote();
     var ns=msgs.filter(function(m){return m.r!=='sys'}),tm=ns[ns.length-1],cmd=(tm&&tm.r==='me'&&/^\s*(ready|next)\W*$/i.test(tm.t))?'The student message is a button command. NO question is waiting. Any earlier question in the transcript is finished. Ask the next quiz question now in the QUESTION FORMAT. Do not tell the student to tap a letter. ':'';
-    return cmd+(INV?'COURSE RULE: this page runs no mixed reviews. Ignore the mixed-review step. When Lesson 8 is passed, say Lesson passed and also say COURSE COMPLETE. ':'')+'PAGE NOTE (from the page, not the student): Lesson '+unlocked+' quiz. Answers graded so far: '+qz.a+' of 10. Correct so far: '+qz.c+'. The quiz is exactly 10 questions. Start every result with the single word Correct. or Incorrect. If the student message is the 10th answer, give the result, then the lesson score out of 10 and the percent, and say Lesson passed only if 8 or more of 10 are correct. Never ask a question after the 10th answer. If the student message is next and 10 answers are already graded, do not ask another question: repeat the final score in one line. HINT RULE (overrides any earlier hint instruction): when a question is waiting and the student asks for a hint, begin with ASK| and give a NUDGE ONLY, in one or two short sentences. Allowed: name the topic or the statute area the question is about, and tell the student to think about what that rule covers. Forbidden: any number, day count, dollar amount, percent, or time period. Forbidden: any memory trick, rhyme, or pattern tied to the answer. Forbidden: saying what the rule says, what a correct option would contain, which options are wrong, or any letter. Forbidden: saying a number is bigger, smaller, longer, or shorter than another. Test before sending: if a student could pick the right option from your hint alone, delete the hint and say only the topic name. Never tell the student to guess, pick, tap, or choose an option; the buttons are already on screen. The full explanation comes in the result after they answer.\n'+(side.length?('HINT '+(side.length+1)+' FOR THIS QUESTION: the student already got '+side.length+' hint(s) on this question (see the transcript). Do NOT repeat or reword them. Build on them: add one NEW angle that narrows the topic one step further, such as why the rule exists, who it protects, what event triggers it, or which kind of policy it applies to. Say it in plain words. Still no numbers, no letters, no comparisons, no memory tricks, and do not say which options are wrong. Never reply with only take your best guess. The hints together should lead the student to reason toward the answer on their own.\n'):'');
+    return cmd+(INV?'COURSE RULE: this page runs no mixed reviews. Ignore the mixed-review step. When Lesson '+N+' is passed, say Lesson passed and also say COURSE COMPLETE. ':'')+'PAGE NOTE (from the page, not the student): Lesson '+unlocked+' quiz. Answers graded so far: '+qz.a+' of 10. Correct so far: '+qz.c+'. The quiz is exactly 10 questions. Start every result with the single word Correct. or Incorrect. If the student message is the 10th answer, give the result, then the lesson score out of 10 and the percent, and say Lesson passed only if 8 or more of 10 are correct. Never ask a question after the 10th answer. If the student message is next and 10 answers are already graded, do not ask another question: repeat the final score in one line. HINT RULE (overrides any earlier hint instruction): when a question is waiting and the student asks for a hint, begin with ASK| and give a NUDGE ONLY, in one or two short sentences. Allowed: name the topic or the statute area the question is about, and tell the student to think about what that rule covers. Forbidden: any number, day count, dollar amount, percent, or time period. Forbidden: any memory trick, rhyme, or pattern tied to the answer. Forbidden: saying what the rule says, what a correct option would contain, which options are wrong, or any letter. Forbidden: saying a number is bigger, smaller, longer, or shorter than another. Test before sending: if a student could pick the right option from your hint alone, delete the hint and say only the topic name. Never tell the student to guess, pick, tap, or choose an option; the buttons are already on screen. The full explanation comes in the result after they answer.\n'+(side.length?('HINT '+(side.length+1)+' FOR THIS QUESTION: the student already got '+side.length+' hint(s) on this question (see the transcript). Do NOT repeat or reword them. Build on them: add one NEW angle that narrows the topic one step further, such as why the rule exists, who it protects, what event triggers it, or which kind of policy it applies to. Say it in plain words. Still no numbers, no letters, no comparisons, no memory tricks, and do not say which options are wrong. Never reply with only take your best guess. The hints together should lead the student to reason toward the answer on their own.\n'):'');
   }
   function transcript(){
     return quizNote()+msgs.filter(function(m){return m.r!=='sys'}).slice(-24).map(function(m){return (m.r==='me'?'Student: ':'Coach: ')+m.t}).join('\n');
@@ -701,7 +730,7 @@ header.top{position:relative}
     }
     ask().then(function(r){
       var wx=msgs.indexOf(wait);if(wx>-1)msgs.splice(wx,1);
-      if(r.status===401){code='';set('flcode','');set('flinv','');set('flcourse','fl');showGate('Your code stopped working. Type it again.');return}
+      if(r.status===401){code='';set('flcode','');clearX();set('flcourse','fl');showGate('Your code stopped working. Type it again.');return}
       var reply=(r.text||'').trim()||'The coach did not answer. Tap the button again.';
       reply=reply.replace(/\btutoring\b/g,'coaching').replace(/\bTutoring\b/g,'Coaching').replace(/\btutored\b/g,'coached').replace(/\bTutored\b/g,'Coached').replace(/\btutors\b/g,'coaches').replace(/\btutor\b/g,'coach').replace(/\bTutor\b/g,'Coach');
       reply=reply.replace(/tabs? (?:is |are )?(?:at |on )?the top/ig,function(x){return x.replace(/top/i,'bottom')}).replace(/\b(Lessons|Tutor) tab at the top/g,'$1 tab at the bottom').replace(/\bthe top (Lessons|Tutor) tab/g,'the $1 tab at the bottom');
@@ -746,7 +775,7 @@ header.top{position:relative}
       banner('Could not reach your coach. Tap Try again.',false,function(){$('banner').hidden=true;sendText(text)});
     }).then(function(){setBusy(false);$('msg').focus&&0});
   }
-  var UNITOF=INV?[0,1,2,3,4,5,6,7,8]:[0,1,1,1,2,2,2,3,3,4,5,6,7];
+  var UNITOF=INV?LESSONS.map(function(_,i){return i}).concat([N]):[0,1,1,1,2,2,2,3,3,4,5,6,7];
   function dayGet(){try{return JSON.parse(get(PFX+'day_'+today)||'null')||{a:0,c:0,eps:[],x:''}}catch(e){return {a:0,c:0,eps:[],x:''}}}
   function daySave(d){set(PFX+'day_'+today,JSON.stringify(d))}
   function pad2(n){return (n<10?'0':'')+n}
@@ -835,8 +864,15 @@ header.top{position:relative}
     $('gate').hidden=true;$('app').hidden=false;document.body.classList.add('locked');fit();
     setStage(stage);showTab('tutor',true);loadChat();renderMsgs();renderLessons();showMins();if(get(PFX+'pass_'+unlocked)==='1')showUnlock();
     showHome('');
-    $('course2').hidden=(get('flinv')!=='1');
-    if(INV){$('mEmoji').textContent='🎙️';$('mTitle').textContent='Working With Investors';$('mSub').innerHTML='LMG Managing Director &middot; 8 lessons'}
+    XK.forEach(function(k){$(XC[k].card).hidden=(get(XC[k].flag)!=='1')});
+    if(INV){$('mEmoji').textContent=X.emoji;$('mTitle').textContent=X.title;$('mSub').innerHTML=X.sub}
+    /* codes signed in before a course existed: check its backend once, quietly */
+    if(code)XK.forEach(function(k){var x=XC[k];if(get(x.flag)==='1'||get('flchk_'+k)==='1')return;
+      post({code:code,action:'state'},x.api).then(function(ri){
+        if(ri.status===200&&/unlocked=\d+/.test(ri.text)&&/akey=[0-9a-f]+/.test(ri.text)){set(x.flag,'1');var kk=/akey=([0-9a-f]+)/.exec(ri.text);if(kk&&!AKEY){AKEY=kk[1];set('flakey',AKEY)}$(x.card).hidden=false}
+        set('flchk_'+k,'1');
+      }).catch(function(){});
+    });
     if(get('flgoto')==='menu'){set('flgoto','');openCourse()}
     else if(get('flfirst')==='1'){set('flfirst','');if(get('flintro_off')!=='1')tourOpen(true)}
     else set('flfirst','');
@@ -853,7 +889,7 @@ header.top{position:relative}
     ['Pass and move on','<div class="lrow"><b>1</b>Lesson 1<i>DONE</i></div><div class="lrow"><b>2</b>Lesson 2<i>NEXT</i></div><div class="lrow lk"><b>3</b>Lesson 3<i>🔒 LOCKED</i></div>','Pass the quiz and your coach says Lesson passed. Tap the green button and the next lesson opens. Lessons open one at a time.'],
     ['You are all set','<div class="pill y">🏠 Home</div>','Study 1 to 2 hours a day. Tap Home when you finish and your session is saved. You can replay this tour with How it works on the Home screen.']
   ];
-  if(INV){TOUR.forEach(function(t){t[0]=t[0].replace('Exam Coach','Investor Coach');t[1]=t[1].split('Florida General Lines').join('Working With Investors').split('🏛️').join('🎙️');t[2]=t[2].replace('Your coach for the Florida General Lines exam (0220). 12 audio lessons.','Your coach for the Working With Investors course. 8 audio lessons.').split('Florida General Lines').join('Working With Investors')})}
+  if(INV){TOUR.forEach(function(t){t[0]=t[0].replace('Exam Coach',X.coach);t[1]=t[1].split('Florida General Lines').join(X.title).split('🏛️').join(X.emoji);t[2]=t[2].replace('Your coach for the Florida General Lines exam (0220). 12 audio lessons.','Your coach for the '+X.title+' course. '+N+' audio lessons.').split('Florida General Lines').join(X.title)})}
   var tourI=0,tourN=0,tourAuto=false;
   function tourShow(){
     var t=TOUR[tourI],last=tourI===TOUR.length-1;
@@ -873,9 +909,9 @@ header.top{position:relative}
   $('introBtn').addEventListener('click',function(){tourOpen(false)});
   var wantExam=false;try{wantExam=/[?&]exam=1/.test(location.search)}catch(e){}
   /* ---- tester reset: add ?reset=1 to the link to clear this phone's chat and minutes ---- */
-  try{if(/[?&]reset=1/.test(location.search)){Object.keys(localStorage).forEach(function(k){if(/^(flchat_|fltime_|flpass_|flday_|invchat_|invtime_|invpass_|invday_|invquiz_)/.test(k))localStorage.removeItem(k)});for(var k in mem){if(/^(flchat_|fltime_|flpass_|flday_|invchat_|invtime_|invpass_|invday_|invquiz_)/.test(k))delete mem[k]}secs=0;stage='start';qz={a:0,c:0};ex={on:0,k:0,c:0,sched:[],miss:{},stems:{},fin:0};history.replaceState(null,'',location.pathname)}}catch(e){}
+  try{if(/[?&]reset=1/.test(location.search)){Object.keys(localStorage).forEach(function(k){if(/^(flchat_|fltime_|flpass_|flday_|(?:inv|dev|ops)(?:chat|time|pass|day|quiz)_)/.test(k))localStorage.removeItem(k)});for(var k in mem){if(/^(flchat_|fltime_|flpass_|flday_|(?:inv|dev|ops)(?:chat|time|pass|day|quiz)_)/.test(k))delete mem[k]}secs=0;stage='start';qz={a:0,c:0};ex={on:0,k:0,c:0,sched:[],miss:{},stems:{},fin:0};history.replaceState(null,'',location.pathname)}}catch(e){}
   /* ---- tester sign-out: add ?signout=1 to the link to forget the code on this phone and start from the code screen ---- */
-  try{if(/[?&]signout=1/.test(location.search)){Object.keys(localStorage).forEach(function(k){if(/^(flcode|flinv|flcourse|flakey|flfirst|flgoto|flchat_|fltime_|flpass_|flday_|invchat_|invtime_|invpass_|invday_|invquiz_)/.test(k))localStorage.removeItem(k)});for(var k2 in mem){if(/^(flcode|flinv|flcourse|flakey|flfirst|flgoto|flchat_|fltime_|flpass_|flday_|invchat_|invtime_|invpass_|invday_|invquiz_)/.test(k2))delete mem[k2]}code='';secs=0;stage='start';qz={a:0,c:0};ex={on:0,k:0,c:0,sched:[],miss:{},stems:{},fin:0};history.replaceState(null,'',location.pathname)}}catch(e){}
+  try{if(/[?&]signout=1/.test(location.search)){Object.keys(localStorage).forEach(function(k){if(/^(flcode|flinv|fldev|flops|flchk_|flcourse|flakey|flfirst|flgoto|flchat_|fltime_|flpass_|flday_|(?:inv|dev|ops)(?:chat|time|pass|day|quiz)_)/.test(k))localStorage.removeItem(k)});for(var k2 in mem){if(/^(flcode|flinv|fldev|flops|flchk_|flcourse|flakey|flfirst|flgoto|flchat_|fltime_|flpass_|flday_|(?:inv|dev|ops)(?:chat|time|pass|day|quiz)_)/.test(k2))delete mem[k2]}code='';secs=0;stage='start';qz={a:0,c:0};ex={on:0,k:0,c:0,sched:[],miss:{},stems:{},fin:0};history.replaceState(null,'',location.pathname)}}catch(e){}
   try{if(wantExam){set(PFX+'pass_all','1');history.replaceState(null,'',location.pathname)}}catch(e){}
   /* ---- pull down on Home to refresh (the Home Screen app has no browser refresh) ---- */
   (function(){
@@ -916,7 +952,7 @@ header.top{position:relative}
   if(code){
     post({code:code,action:'state'}).then(function(r){
       var u=parseUnlocked(r.text);
-      if(r.status===401){code='';set('flcode','');set('flinv','');set('flcourse','fl');showGate();return}
+      if(r.status===401){code='';set('flcode','');clearX();set('flcourse','fl');showGate();return}
       if(u===null){unlocked=1}else unlocked=u;
       openApp();
     }).catch(function(){openApp()});
